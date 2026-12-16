@@ -804,15 +804,21 @@ xe_command() {
   fi
 
   # If output is empty, return without error (no UUIDs is valid)
-  if [[ -z $output ]]; then
-    return 0
-  fi
+  [[ -z $output ]] && return 0
 
-  # Convert comma-separated output into an array using IFS
-  IFS=',' read -ra uuid_array <<<"$output"
-
-  # Return the array as space-separated values
-  echo "${uuid_array[@]}"
+  local -a raw_array
+  local item
+  
+  # Convert comma-separated output into an array
+  IFS=',' read -ra raw_array <<<"$output"
+  
+  # Print non-empty items one per line
+  for item in "${raw_array[@]}"; do
+    # Trim leading/trailing whitespace
+    item="${item#"${item%%[![:space:]]*}"}"
+    item="${item%"${item##*[![:space:]]}"}"
+    [[ -n $item ]] && printf '%s\n' "$item"
+  done
 }
 
 # Specific xe wrapper functions for common commands
