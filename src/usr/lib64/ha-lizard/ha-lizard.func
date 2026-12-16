@@ -425,12 +425,30 @@ function get_pool_ip_list() {
 # slave's pool.conf file
 #####################################
 function master_ip() {
+  local input=${1//$'\r'/}
+  local ip
 
-  RESTORE_IFS=$IFS
-  IFS=":"
-  local SLAVE_ARR=("$1")
-  IFS=$RESTORE_IFS
-  log "$FUNCNAME" "Pool Master IP Address =  ${SLAVE_ARR[1]}"
+  MASTER_IP=""
+
+  # strip surrounding whitespace/newlines
+  input=${input#"${input%%[![:space:]]*}"}
+  input=${input%"${input##*[![:space:]]}"}
+
+  if [[ $input != slave:* ]]; then
+    log "${FUNCNAME[0]}" "WARNING: Could not parse master IP from [$input]"
+    return 1
+  fi
+
+  ip=${input#slave:}
+
+  if [[ -z $ip || ! $ip =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+    log "${FUNCNAME[0]}" "WARNING: Invalid master IP [$ip] in [$input]"
+    return 1
+  fi
+
+  MASTER_IP=$ip
+  log "${FUNCNAME[0]}" "Pool Master IP Address = $MASTER_IP"
+  return 0
 } #End function master_ip
 
 #####################################
